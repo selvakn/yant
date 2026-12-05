@@ -354,6 +354,25 @@ func migrateSchema(db *DB) error {
 		}
 	}
 
+	// Personal API access tokens (027-agent-api-tokens)
+	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS api_tokens (
+		id           INTEGER PRIMARY KEY AUTOINCREMENT,
+		user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		name         TEXT    NOT NULL,
+		prefix       TEXT    NOT NULL,
+		token_hash   TEXT    NOT NULL UNIQUE,
+		created_at   TEXT    NOT NULL,
+		expires_at   TEXT,
+		last_used_at TEXT,
+		revoked_at   TEXT
+	)`)
+	if err != nil {
+		return err
+	}
+	if _, err = db.Exec(`CREATE INDEX IF NOT EXISTS idx_api_tokens_user ON api_tokens(user_id)`); err != nil {
+		return err
+	}
+
 	return nil
 }
 

@@ -1,0 +1,78 @@
+{{define "content"}}
+<div class="notes-header">
+  <h1>API tokens</h1>
+</div>
+
+<p class="tokens-intro">
+  Personal access tokens let agents and scripts read and write your notes through the
+  <code>/api/v1</code> JSON API. A token has full access to your own notes &mdash; treat it like a password.
+</p>
+
+{{if .NewSecret}}
+<div class="token-secret" role="status">
+  <p><strong>Token &ldquo;{{.NewToken.Name}}&rdquo; created.</strong> Copy it now &mdash; it won&rsquo;t be shown again.</p>
+  <div class="token-secret-row">
+    <input type="text" id="new-token-value" class="token-secret-value" value="{{.NewSecret}}" readonly>
+    <button type="button" class="btn btn-primary btn-sm" id="copy-token">Copy</button>
+  </div>
+  <pre class="token-usage">export YANT_URL={{.BaseURL}}
+export YANT_TOKEN=&lt;paste token&gt;
+curl -H "Authorization: Bearer $YANT_TOKEN" $YANT_URL/api/v1/me</pre>
+</div>
+{{end}}
+
+<form method="POST" action="/settings/tokens" class="token-form">
+  <div class="token-form-field">
+    <label for="token-name">Name</label>
+    <input type="text" id="token-name" name="name" maxlength="100" required placeholder="e.g. claude-laptop" value="{{.FormName}}">
+  </div>
+  <div class="token-form-field">
+    <label for="token-expiry">Expires <span class="token-optional">(optional)</span></label>
+    <input type="date" id="token-expiry" name="expires_on" min="{{.MinDate}}">
+  </div>
+  <button type="submit" class="btn btn-primary">Create token</button>
+  {{if .FormError}}<p class="token-form-error" role="alert">{{.FormError}}</p>{{end}}
+</form>
+
+<table class="token-table">
+  <thead>
+    <tr><th>Name</th><th>Token</th><th>Created</th><th>Last used</th><th>Expires</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+    {{range .Tokens}}
+    <tr class="token-row token-{{.Status}}">
+      <td>{{.Name}}</td>
+      <td><code>{{.Prefix}}&hellip;</code></td>
+      <td>{{.CreatedAt.Format "2006-01-02"}}</td>
+      <td>{{if .LastUsedAt}}{{.LastUsedAt.Format "2006-01-02 15:04"}}{{else}}&mdash;{{end}}</td>
+      <td>{{if .ExpiresAt}}{{.ExpiresAt.Format "2006-01-02"}}{{else}}Never{{end}}</td>
+      <td><span class="token-status token-status-{{.Status}}">{{.Status}}</span></td>
+      <td>
+        {{if eq .Status "active"}}
+        <form method="POST" action="/settings/tokens/{{.ID}}/revoke" class="token-revoke-form"
+              onsubmit="return confirm('Revoke this token? Agents using it will stop working immediately.')">
+          <button type="submit" class="btn btn-danger btn-sm">Revoke</button>
+        </form>
+        {{end}}
+      </td>
+    </tr>
+    {{else}}
+    <tr><td colspan="7" class="note-empty">No tokens yet.</td></tr>
+    {{end}}
+  </tbody>
+</table>
+
+<script>
+(function() {
+  var btn = document.getElementById('copy-token');
+  if (!btn) return;
+  btn.addEventListener('click', function() {
+    var v = document.getElementById('new-token-value').value;
+    navigator.clipboard.writeText(v).then(function() {
+      btn.textContent = 'Copied!';
+      setTimeout(function() { btn.textContent = 'Copy'; }, 1500);
+    });
+  });
+})();
+</script>
+{{end}}
