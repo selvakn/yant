@@ -1,6 +1,7 @@
 ---
 name: yant-notes
-description: Read, search, write, and edit notes in the user's yant notes app through its API, including writing markdown and generating Excalidraw diagrams that get attached to a note. Use this skill whenever the user mentions yant, "my notes", a note by name, or asks to save, jot down, capture, log, summarize into, update, append to, tag, find, or look something up in their notes. Also use it when they want a diagram, sketch, flowchart, or architecture drawing added to a note, even if they don't say "yant" or "Excalidraw" explicitly.
+description: Read, search, write, and edit notes in the user's yant notes app through its API, and attach Excalidraw drawings to notes. Invoke explicitly with /yant-notes.
+disable-model-invocation: true
 ---
 
 # yant notes
@@ -73,6 +74,8 @@ EOF
 # Put a placeholder line where the drawing should go, then:
 $Y drawing add <slug> --name "Checkout flow" --spec /tmp/spec.json --placeholder "DRAWING_CHECKOUT"
 ```
+
+If another skill or tool already produced an Excalidraw scene, attach it as-is with `--scene scene.json` instead of `--spec`; the CLI validates it and renders the SVG preview.
 
 `drawing add` runs the whole pipeline:
 

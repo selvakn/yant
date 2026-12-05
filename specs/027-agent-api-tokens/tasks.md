@@ -97,8 +97,8 @@
 
 - [X] T034 Draft .claude/skills/yant-notes/SKILL.md (config via `YANT_URL`/`YANT_TOKEN`, read/search-before-write, markdown conventions: `#tags`, `[[wiki links]]`, `- [ ]` todos with due dates, mermaid, `![[draw:id]]` markers) and references/api.md (from contracts/api-v1.md)
 - [X] T035 Add .claude/skills/yant-notes/scripts/yant.py (stdlib-only CLI: me, list, get, create, update, search, tags, attach-drawing) and scripts/excalidraw_svg (scene → SVG renderer) + references/excalidraw.md (scene schema, element templates, layout tips)
-- [ ] T036 Run skill-creator evals (with/without skill) against a local server, review in eval viewer, iterate
-- [ ] T037 Commit: "feat(027): yant-notes skill"
+- [X] T036 Run skill-creator evals (with/without skill) against a local server, review in eval viewer, iterate
+- [X] T037 Commit: "feat(027): yant-notes skill"
 
 ---
 
