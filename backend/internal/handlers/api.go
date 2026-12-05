@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"io/fs"
 	"net/http"
+	"regexp"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -27,6 +29,8 @@ func (h *Handler) RegisterAPIRoutes(r chi.Router) {
 		r.Post("/notes", h.APINoteCreatePOST)
 		r.Get("/notes/{slug}", h.APINoteGET)
 		r.Put("/notes/{slug}", h.APINoteUpdatePUT)
+		r.Get("/search", h.APISearchGET)
+		r.Get("/tags", h.APITagsGET)
 		h.registerAPIDrawingRoutes(r)
 	})
 }
@@ -264,4 +268,56 @@ func (h *Handler) APINoteUpdatePUT(w http.ResponseWriter, r *http.Request) {
 	}
 	n, _ = models.GetNote(h.db, id.UserID, slug)
 	h.writeFullNote(w, http.StatusOK, id.UserID, n)
+}
+
+var htmlTagRe = regexp.MustCompile(`<[^>]*>`)
+
+// plainText converts a highlighted HTML snippet to plain text.
+func plainText(h string) string {
+	return html.UnescapeString(htmlTagRe.ReplaceAllString(h, ""))
+}
+
+type apiSearchResult struct {
+	apiNoteSummary
+	Score   int    `json:"score"`
+	Snippet string `json:"snippet"`
+}
+
+// APISearchGET searches the user's active notes (semantic when enabled).
+func (h *Handler) APISearchGET(w http.ResponseWriter, r *http.Request) {
+	id := auth.APIUser(r)
+	results, err := h.searchNotes(id.UserID, r.URL.Query().Get("q"), false)
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, "internal", "search failed")
+		return
+	}
+	out := make([]apiSearchResult, 0, len(results))
+	for _, res := range results {
+		out = append(out, apiSearchResult{
+			apiNoteSummary: noteSummaryJSON(res.Note),
+			Score:          res.Score,
+			Snippet:        plainText(string(res.BodySnippet)),
+		})
+	}
+	semantic := h.semanticSearchEnabled && h.embedder.Load() != nil
+	writeJSON(w, http.StatusOK, map[string]any{"results": out, "semantic": semantic})
+}
+
+// APITagsGET lists the user's tags (active notes) with note counts.
+func (h *Handler) APITagsGET(w http.ResponseWriter, r *http.Request) {
+	id := auth.APIUser(r)
+	tags, err := models.ListTagsForUser(h.db, id.UserID, false)
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, "internal", "failed to list tags")
+		return
+	}
+	type tagJSON struct {
+		Name  string `json:"name"`
+		Count int    `json:"count"`
+	}
+	out := make([]tagJSON, 0, len(tags))
+	for _, t := range tags {
+		out = append(out, tagJSON{Name: t.Name, Count: t.Count})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"tags": out})
 }

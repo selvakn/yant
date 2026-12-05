@@ -354,3 +354,65 @@ func TestAPINotes_OtherUsersNotesNotFound(t *testing.T) {
 		t.Error("alice's note modified")
 	}
 }
+
+// ── Search & tags (US4) ──────────────────────────────────────────────────────
+
+func TestAPISearch(t *testing.T) {
+	app := newTestApp(t)
+	tok := app.apiToken(t, "alice")
+	app.apiCreateNote(t, tok, "Cluster notes", "Running kubernetes on <arm64> & friends")
+	app.apiCreateNote(t, tok, "Groceries", "milk eggs")
+	bobTok := app.apiToken(t, "bob")
+	app.apiCreateNote(t, bobTok, "Bob k8s", "kubernetes secrets")
+
+	type resp struct {
+		Results []struct {
+			Slug    string `json:"slug"`
+			Title   string `json:"title"`
+			Score   int    `json:"score"`
+			Snippet string `json:"snippet"`
+		} `json:"results"`
+		Semantic bool `json:"semantic"`
+	}
+	status, b := app.api(t, tok, "GET", "/api/v1/search?q=kubernetes", nil)
+	r := decode[resp](t, b)
+	if status != 200 || len(r.Results) != 1 || r.Results[0].Title != "Cluster notes" || r.Semantic {
+		t.Fatalf("search: %d %s", status, b)
+	}
+	if s := r.Results[0].Snippet; strings.Contains(s, "<mark") || !strings.Contains(s, "kubernetes") || !strings.Contains(s, "<arm64> & friends") {
+		t.Errorf("snippet not plain text: %q", s)
+	}
+	if r.Results[0].Score <= 0 {
+		t.Errorf("score %d", r.Results[0].Score)
+	}
+
+	status, b = app.api(t, tok, "GET", "/api/v1/search?q=", nil)
+	if status != 200 || !strings.Contains(string(b), `"results":[`) {
+		t.Errorf("empty query: %d %s", status, b)
+	}
+}
+
+func TestAPITags(t *testing.T) {
+	app := newTestApp(t)
+	tok := app.apiToken(t, "alice")
+	app.apiCreateNote(t, tok, "a", "#work #idea")
+	app.apiCreateNote(t, tok, "b", "#work")
+	arch := app.apiCreateNote(t, tok, "c", "#archived-only")
+	u, _ := models.GetUserByUsername(app.db, "alice")
+	models.ArchiveNote(app.db, u.ID, arch.Slug)
+
+	type resp struct {
+		Tags []struct {
+			Name  string `json:"name"`
+			Count int    `json:"count"`
+		} `json:"tags"`
+	}
+	_, b := app.api(t, tok, "GET", "/api/v1/tags", nil)
+	got := map[string]int{}
+	for _, tg := range decode[resp](t, b).Tags {
+		got[tg.Name] = tg.Count
+	}
+	if got["work"] != 2 || got["idea"] != 1 || len(got) != 2 {
+		t.Errorf("tags: %v", got)
+	}
+}

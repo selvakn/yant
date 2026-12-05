@@ -76,9 +76,9 @@
 **Goal**: search + tag list for agents.
 **Independent Test**: search a known word → note returned with plain-text snippet; tags returned with counts.
 
-- [ ] T025 [P] [US4] Write tests in backend/internal/handlers/api_test.go: search returns matching note with score & plain-text snippet (no HTML tags), `semantic:false` without embedder, empty q → 200 results; tags list names+counts excludes archived
-- [ ] T026 [US4] Implement `APISearchGET` (via `h.searchNotes`, strip HTML from snippet) and `APITagsGET` (via `models.ListTagsForUser(db, uid, false)`) in backend/internal/handlers/api.go; register routes in backend/cmd/server/main.go
-- [ ] T027 [US4] Commit: "feat(027): search and tags JSON API"
+- [X] T025 [P] [US4] Write tests in backend/internal/handlers/api_test.go: search returns matching note with score & plain-text snippet (no HTML tags), `semantic:false` without embedder, empty q → 200 results; tags list names+counts excludes archived
+- [X] T026 [US4] Implement `APISearchGET` (via `h.searchNotes`, strip HTML from snippet) and `APITagsGET` (via `models.ListTagsForUser(db, uid, false)`) in backend/internal/handlers/api.go; register routes in backend/cmd/server/main.go
+- [X] T027 [US4] Commit: "feat(027): search and tags JSON API"
 
 ---
 
