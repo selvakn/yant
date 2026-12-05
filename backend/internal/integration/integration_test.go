@@ -178,3 +178,46 @@ func TestStaticAssets(t *testing.T) {
 		}
 	})
 }
+
+// TestAgentAPIAuthBoundary verifies the bearer-only API in the real image.
+// Token creation needs a GitHub login, so the full note/drawing round trip is
+// covered by handler tests (real SQLite + filesystem) instead.
+func TestAgentAPIAuthBoundary(t *testing.T) {
+	app := startApp(t)
+
+	cases := []struct {
+		name   string
+		header string
+	}{
+		{"no_token", ""},
+		{"unknown_token", "Bearer yant_doesnotexist"},
+		{"wrong_scheme", "Basic Zm9vOmJhcg=="},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			headers := map[string]string{}
+			if c.header != "" {
+				headers["Authorization"] = c.header
+			}
+			resp := app.doRequest(t, "GET", "/api/v1/notes", "", headers)
+			body := readBody(t, resp)
+			if resp.StatusCode != http.StatusUnauthorized {
+				t.Fatalf("expected 401, got %d", resp.StatusCode)
+			}
+			if !strings.Contains(body, `"code":"unauthorized"`) {
+				t.Errorf("expected JSON error envelope, got %s", body)
+			}
+			if resp.Header.Get("WWW-Authenticate") == "" {
+				t.Error("missing WWW-Authenticate header")
+			}
+		})
+	}
+
+	t.Run("token_settings_requires_login", func(t *testing.T) {
+		resp := app.get(t, "/settings/tokens")
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusFound {
+			t.Errorf("expected redirect, got %d", resp.StatusCode)
+		}
+	})
+}

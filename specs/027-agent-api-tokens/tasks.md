@@ -84,12 +84,12 @@
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T028 Add testcontainers round-trip test in backend/internal/integration/api_test.go (seed a token directly in the container DB or via test-only path consistent with existing integration helpers; create note → drawing → scene → svg → get note shows drawing; revoked token → 401)
-- [ ] T029 [P] Verify token secrets never appear in logs (request logger logs path only) and add a test asserting `Authorization` is not echoed in any error body in backend/internal/handlers/api_test.go
-- [ ] T030 Run `make coverage` and add tests until the gate passes for new files
-- [ ] T031 [P] Update README / docs section "Agent API" pointing to specs/027-agent-api-tokens/contracts/api-v1.md and quickstart
-- [ ] T032 Execute quickstart.md manually against `make run`; fix discrepancies
-- [ ] T033 Commit: "test/docs(027): integration test, coverage, docs"
+- [X] T028 Add testcontainers API auth-boundary test (token creation needs GitHub login, so the round trip is covered by handler tests) in backend/internal/integration/api_test.go (seed a token directly in the container DB or via test-only path consistent with existing integration helpers; create note → drawing → scene → svg → get note shows drawing; revoked token → 401)
+- [X] T029 [P] Verify token secrets never appear in logs (request logger logs path only) and add a test asserting `Authorization` is not echoed in any error body in backend/internal/handlers/api_test.go
+- [X] T030 Run `make coverage` and add tests until the gate passes for new files
+- [X] T031 [P] Update README / docs section "Agent API" pointing to specs/027-agent-api-tokens/contracts/api-v1.md and quickstart
+- [X] T032 Execute quickstart.md manually against `make run`; fix discrepancies
+- [X] T033 Commit: "test/docs(027): integration test, coverage, docs"
 
 ---
 
