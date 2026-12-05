@@ -52,10 +52,10 @@
 **Goal**: list/get/create/update notes over `/api/v1`.
 **Independent Test**: create via API → GET returns identical body → PUT → history shows commit by owner → other user's slug 404.
 
-- [ ] T017 [P] [US2] Write tests in backend/internal/handlers/api_test.go: list (+tag filter, excludes archived); get returns body byte-identical incl. unicode/CRLF, tags, drawings[]; get archived returns `archived:true`; create 201 with slug, tags synced, git commit authored as user; create >5MB → 413 `note_too_large`; create at limit → 422 `note_limit_reached`; update title-only keeps body and vice versa; update archived → 409 `note_archived`; other user's slug → 404; invalid JSON → 400
-- [ ] T018 [US2] Implement `APINotesListGET`, `APINoteGET`, `APINoteCreatePOST`, `APINoteUpdatePUT` + `noteJSON(note, body, drawings)` mapper in backend/internal/handlers/api.go (use `persistNoteBody`, `models.ListDrawings`, limits from `maxNoteSizeBytes`/`ErrNoteLimitReached`)
-- [ ] T019 [US2] Register `GET/POST /notes`, `GET/PUT /notes/{slug}` under `/api/v1` in backend/cmd/server/main.go
-- [ ] T020 [US2] Commit: "feat(027): notes JSON API"
+- [X] T017 [P] [US2] Write tests in backend/internal/handlers/api_test.go: list (+tag filter, excludes archived); get returns body byte-identical incl. unicode/CRLF, tags, drawings[]; get archived returns `archived:true`; create 201 with slug, tags synced, git commit authored as user; create >5MB → 413 `note_too_large`; create at limit → 422 `note_limit_reached`; update title-only keeps body and vice versa; update archived → 409 `note_archived`; other user's slug → 404; invalid JSON → 400
+- [X] T018 [US2] Implement `APINotesListGET`, `APINoteGET`, `APINoteCreatePOST`, `APINoteUpdatePUT` + `noteJSON(note, body, drawings)` mapper in backend/internal/handlers/api.go (use `persistNoteBody`, `models.ListDrawings`, limits from `maxNoteSizeBytes`/`ErrNoteLimitReached`)
+- [X] T019 [US2] Register `GET/POST /notes`, `GET/PUT /notes/{slug}` under `/api/v1` in backend/cmd/server/main.go
+- [X] T020 [US2] Commit: "feat(027): notes JSON API"
 
 ---
 
