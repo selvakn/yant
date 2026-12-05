@@ -161,6 +161,9 @@ func main() {
 	r.Get("/blog/{slug}/drawings/{drawingID}/svg", h.BlogDrawingSVGGET)
 	r.Get("/blog/{slug}", h.BlogPostGET)
 
+	// Agent API (bearer tokens only, no session)
+	h.RegisterAPIRoutes(r)
+
 	// Protected routes
 	r.Group(func(r chi.Router) {
 		r.Use(auth.RequireLogin)

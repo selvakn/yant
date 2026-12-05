@@ -13,21 +13,21 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm baseline is green on branch `027-agent-api-tokens`: run `make test && make lint` from repo root and fix nothing-but-report if red
+- [X] T001 Confirm baseline is green on branch `027-agent-api-tokens`: run `make test && make lint` from repo root and fix nothing-but-report if red
 
 ---
 
 ## Phase 2: Foundational (blocking all stories)
 
-- [ ] T002 Add `api_tokens` table + `idx_api_tokens_user` index (columns per data-model.md, `user_id REFERENCES users(id) ON DELETE CASCADE`, `token_hash UNIQUE`) to `migrateSchema` in backend/internal/models/models.go
-- [ ] T003 [P] Write tests for token model in backend/internal/models/tokens_test.go: create returns `yant_` secret + stored prefix, hash not equal to secret, list newest-first, revoke only own token, authenticate rejects unknown/revoked/expired/disabled-user, 20-active-token limit (`ErrTokenLimitReached`), name validation (empty/>100), past expiry rejected, Touch throttles to 1/min, cascade delete with user
-- [ ] T004 Implement `APIToken`, `CreateAPIToken`, `ListAPITokens`, `RevokeAPIToken`, `AuthenticateAPIToken` (returns `*APIToken`, username), `TouchAPIToken`, `ErrTokenLimitReached`, `ErrTokenInvalid` in backend/internal/models/tokens.go (crypto/rand 32 bytes, base32 no-padding lowercase, sha256 hex)
-- [ ] T005 [P] Write middleware tests in backend/internal/auth/token_test.go: missing header → 401 JSON `unauthorized` + `WWW-Authenticate: Bearer`; non-Bearer scheme → 401; valid token sets context user; session cookie alone → 401
-- [ ] T006 Implement `RequireToken(authenticate func(string) (userID int64, username string, tokenID int64, err error), touch func(int64))`, `WithAPIUser`, `APIUser(r) (int64, string)` in backend/internal/auth/token.go
-- [ ] T007 Add JSON helpers `writeJSON(w, status, v)` and `writeAPIError(w, status, code, msg)` (envelope `{"error":{"code","message"}}`) plus `h.RequireToken` wiring method in backend/internal/handlers/api.go
-- [ ] T008 Extract `persistNoteBody(userID int64, username string, note *models.Note, title, body, verb string) error` (write file, `versioning.CommitFileAs`, SyncTags/SyncLinks/SyncTodos, generateEmbedding) from `NotesCreatePOST`/`noteUpdate` in backend/internal/handlers/notes.go; make both HTML handlers call it; existing tests must stay green
-- [ ] T009 Mount `r.Route("/api/v1", ...)` with `h.RequireToken` before the session-protected group in backend/cmd/server/main.go (routes added per story); add `GET /api/v1/me` handler in backend/internal/handlers/api.go
-- [ ] T010 Commit: "feat(027): api_tokens model, bearer middleware, api skeleton"
+- [X] T002 Add `api_tokens` table + `idx_api_tokens_user` index (columns per data-model.md, `user_id REFERENCES users(id) ON DELETE CASCADE`, `token_hash UNIQUE`) to `migrateSchema` in backend/internal/models/models.go
+- [X] T003 [P] Write tests for token model in backend/internal/models/tokens_test.go: create returns `yant_` secret + stored prefix, hash not equal to secret, list newest-first, revoke only own token, authenticate rejects unknown/revoked/expired/disabled-user, 20-active-token limit (`ErrTokenLimitReached`), name validation (empty/>100), past expiry rejected, Touch throttles to 1/min, cascade delete with user
+- [X] T004 Implement `APIToken`, `CreateAPIToken`, `ListAPITokens`, `RevokeAPIToken`, `AuthenticateAPIToken` (returns `*APIToken`, username), `TouchAPIToken`, `ErrTokenLimitReached`, `ErrTokenInvalid` in backend/internal/models/tokens.go (crypto/rand 32 bytes, base32 no-padding lowercase, sha256 hex)
+- [X] T005 [P] Write middleware tests in backend/internal/auth/token_test.go: missing header → 401 JSON `unauthorized` + `WWW-Authenticate: Bearer`; non-Bearer scheme → 401; valid token sets context user; session cookie alone → 401
+- [X] T006 Implement `RequireToken(authenticate func(string) (userID int64, username string, tokenID int64, err error), touch func(int64))`, `WithAPIUser`, `APIUser(r) (int64, string)` in backend/internal/auth/token.go
+- [X] T007 Add JSON helpers `writeJSON(w, status, v)` and `writeAPIError(w, status, code, msg)` (envelope `{"error":{"code","message"}}`) plus `h.RequireToken` wiring method in backend/internal/handlers/api.go
+- [X] T008 Extract `persistNoteBody(userID int64, username string, note *models.Note, title, body, verb string) error` (write file, `versioning.CommitFileAs`, SyncTags/SyncLinks/SyncTodos, generateEmbedding) from `NotesCreatePOST`/`noteUpdate` in backend/internal/handlers/notes.go; make both HTML handlers call it; existing tests must stay green
+- [X] T009 Mount `r.Route("/api/v1", ...)` with `h.RequireToken` before the session-protected group in backend/cmd/server/main.go (routes added per story); add `GET /api/v1/me` handler in backend/internal/handlers/api.go
+- [X] T010 Commit: "feat(027): api_tokens model, bearer middleware, api skeleton"
 
 **Checkpoint**: tokens can be created in tests and authenticate `/api/v1/me`.
 

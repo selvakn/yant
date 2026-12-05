@@ -81,34 +81,10 @@ func (h *Handler) NotesCreatePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := storage.WriteNote(h.notesDir, userID, slug, body); err != nil {
+	if err := h.persistNoteBody(userID, usernameFromSession(r), note, title, body, "create"); err != nil {
 		http.Error(w, "write error", http.StatusInternalServerError)
 		return
 	}
-
-	relPath := fmt.Sprintf("%d/%s.md", userID, slug)
-	username := usernameFromSession(r)
-	if err := versioning.CommitFileAs(h.notesDir, relPath, "create: "+slug, username, username+"@yant.local"); err != nil {
-		log.Printf("versioning: commit create %s: %v", slug, err)
-	}
-
-	// Parse and sync tags from the initial body
-	tags := models.ParseTags(body)
-	if len(tags) > 0 {
-		_ = models.SyncTags(h.db, note.ID, tags)
-	}
-
-	linkedTitles := models.ParseNoteLinks(body)
-	if len(linkedTitles) > 0 {
-		_ = models.SyncLinks(h.db, note.ID, userID, linkedTitles)
-	}
-
-	todos := models.ParseTodos(body)
-	if err := models.SyncTodos(h.db, note.ID, todos); err != nil {
-		log.Printf("sync todos: %v", err)
-	}
-
-	h.generateEmbedding(note.ID, title, body)
 
 	http.Redirect(w, r, fmt.Sprintf("/notes/%s/edit", note.Slug), http.StatusFound)
 }
@@ -297,29 +273,10 @@ func (h *Handler) noteUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := storage.WriteNote(h.notesDir, userID, slug, body); err != nil {
+	if err := h.persistNoteBody(userID, usernameFromSession(r), note, title, body, "update"); err != nil {
 		http.Error(w, "write error", http.StatusInternalServerError)
 		return
 	}
-
-	relPath := fmt.Sprintf("%d/%s.md", userID, slug)
-	username := usernameFromSession(r)
-	if err := versioning.CommitFileAs(h.notesDir, relPath, "update: "+slug, username, username+"@yant.local"); err != nil {
-		log.Printf("versioning: commit update %s: %v", slug, err)
-	}
-
-	tags := models.ParseTags(body)
-	_ = models.SyncTags(h.db, note.ID, tags)
-
-	linkedTitles := models.ParseNoteLinks(body)
-	_ = models.SyncLinks(h.db, note.ID, userID, linkedTitles)
-
-	todos := models.ParseTodos(body)
-	if err := models.SyncTodos(h.db, note.ID, todos); err != nil {
-		log.Printf("sync todos: %v", err)
-	}
-
-	h.generateEmbedding(note.ID, title, body)
 
 	// htmx: signal client to redirect to editor
 	w.Header().Set("HX-Redirect", fmt.Sprintf("/notes/%s/edit", slug))
@@ -432,6 +389,30 @@ func (h *Handler) NotesAutocompleteGET(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(results) //nolint:errcheck
+}
+
+// persistNoteBody writes a note's markdown to disk, records a version commit
+// authored as username, and refreshes the derived indexes (tags, links, todos,
+// embedding). verb is "create" or "update" and prefixes the commit message.
+// Shared by the HTML editor and the agent API so both behave identically.
+func (h *Handler) persistNoteBody(userID int64, username string, note *models.Note, title, body, verb string) error {
+	if err := storage.WriteNote(h.notesDir, userID, note.Slug, body); err != nil {
+		return err
+	}
+
+	relPath := fmt.Sprintf("%d/%s.md", userID, note.Slug)
+	if err := versioning.CommitFileAs(h.notesDir, relPath, verb+": "+note.Slug, username, username+"@yant.local"); err != nil {
+		log.Printf("versioning: commit %s %s: %v", verb, note.Slug, err)
+	}
+
+	_ = models.SyncTags(h.db, note.ID, models.ParseTags(body))
+	_ = models.SyncLinks(h.db, note.ID, userID, models.ParseNoteLinks(body))
+	if err := models.SyncTodos(h.db, note.ID, models.ParseTodos(body)); err != nil {
+		log.Printf("sync todos: %v", err)
+	}
+
+	h.generateEmbedding(note.ID, title, body)
+	return nil
 }
 
 // generateEmbedding creates a vector embedding for a note if the embedder is available.
