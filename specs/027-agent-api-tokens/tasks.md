@@ -64,10 +64,10 @@
 **Goal**: create drawing record, put/get scene, put SVG.
 **Independent Test**: create → PUT scene → GET identical → PUT SVG → `/notes/{slug}/drawings/{id}/svg` (session) serves it; tldraw type rejected.
 
-- [ ] T021 [P] [US3] Write tests in backend/internal/handlers/api_drawings_test.go: create 201 returns id+marker, defaults tool_type excalidraw; `tool_type:"tldraw"` → 400 `unsupported_tool_type`; bad name → 422 `drawing_name_invalid`; PUT valid scene → 200 and GET returns identical bytes, file committed; PUT non-JSON / wrong type / missing elements → 400 `invalid_scene`; >10MB → 413; GET before scene uploaded → 404; PUT SVG valid → 204 and file stored; PUT non-SVG → 400 `invalid_svg`; unknown drawing → 404; other user's note → 404
-- [ ] T022 [US3] Implement `APIDrawingCreatePOST`, `APIDrawingGET`, `APIDrawingPUT`, `APIDrawingSVGPUT` in backend/internal/handlers/api_drawings.go reusing `models.CreateDrawing`, `storage.WriteDrawingByID`/`ReadDrawingByID`, `storage.WriteDrawingSVG`, `models.UpdateDrawingTimestamp`, `versioning.CommitFileAs`; call `h.migrateLegacyDrawingIfNeeded` like the UI
-- [ ] T023 [US3] Register drawing routes under `/api/v1/notes/{slug}/drawings` in backend/cmd/server/main.go
-- [ ] T024 [US3] Commit: "feat(027): excalidraw drawings JSON API"
+- [X] T021 [P] [US3] Write tests in backend/internal/handlers/api_drawings_test.go: create 201 returns id+marker, defaults tool_type excalidraw; `tool_type:"tldraw"` → 400 `unsupported_tool_type`; bad name → 422 `drawing_name_invalid`; PUT valid scene → 200 and GET returns identical bytes, file committed; PUT non-JSON / wrong type / missing elements → 400 `invalid_scene`; >10MB → 413; GET before scene uploaded → 404; PUT SVG valid → 204 and file stored; PUT non-SVG → 400 `invalid_svg`; unknown drawing → 404; other user's note → 404
+- [X] T022 [US3] Implement `APIDrawingCreatePOST`, `APIDrawingGET`, `APIDrawingPUT`, `APIDrawingSVGPUT` in backend/internal/handlers/api_drawings.go reusing `models.CreateDrawing`, `storage.WriteDrawingByID`/`ReadDrawingByID`, `storage.WriteDrawingSVG`, `models.UpdateDrawingTimestamp`, `versioning.CommitFileAs`; call `h.migrateLegacyDrawingIfNeeded` like the UI
+- [X] T023 [US3] Register drawing routes under `/api/v1/notes/{slug}/drawings` in backend/cmd/server/main.go
+- [X] T024 [US3] Commit: "feat(027): excalidraw drawings JSON API"
 
 ---
 

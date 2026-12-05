@@ -27,6 +27,7 @@ func (h *Handler) RegisterAPIRoutes(r chi.Router) {
 		r.Post("/notes", h.APINoteCreatePOST)
 		r.Get("/notes/{slug}", h.APINoteGET)
 		r.Put("/notes/{slug}", h.APINoteUpdatePUT)
+		h.registerAPIDrawingRoutes(r)
 	})
 }
 
