@@ -1832,3 +1832,31 @@ pre.mermaid-error {
   .admin-meta { grid-template-columns: 1fr; }
   .admin-metrics { grid-template-columns: 1fr; }
 }
+
+/* ── API tokens (027) ─────────────────────────────────────────────────────── */
+.nav-tokens { font-size: 0.8rem; color: #94a3b8; margin-left: 0.75rem; text-decoration: none; }
+.nav-tokens:hover { color: #f1f5f9; text-decoration: none; }
+.tokens-intro { color: #475569; margin: 0 0 1.25rem; max-width: 46rem; }
+.token-secret { border: 1px solid #86efac; background: #f0fdf4; border-radius: 6px; padding: 0.9rem 1rem; margin-bottom: 1.5rem; }
+.token-secret p { margin: 0 0 0.6rem; }
+.token-secret-row { display: flex; gap: 0.5rem; }
+.token-secret-value { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; padding: 0.35rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; }
+.token-usage { margin: 0.75rem 0 0; font-size: 0.78rem; background: #0f172a; color: #e2e8f0; padding: 0.6rem 0.75rem; border-radius: 4px; overflow-x: auto; }
+.token-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin-bottom: 1.5rem; }
+.token-form-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: #334155; }
+.token-form-field input { padding: 0.35rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.9rem; }
+.token-optional { color: #94a3b8; }
+.token-form-error { flex-basis: 100%; margin: 0; color: #dc2626; font-size: 0.85rem; }
+.token-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.token-table th { text-align: left; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; padding: 0.4rem 0.5rem; }
+.token-table td { border-bottom: 1px solid #f1f5f9; padding: 0.45rem 0.5rem; vertical-align: middle; }
+.token-revoked td, .token-expired td { color: #94a3b8; }
+.token-revoke-form { margin: 0; }
+.token-status { font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 999px; text-transform: capitalize; }
+.token-status-active { background: #dcfce7; color: #166534; }
+.token-status-revoked { background: #fee2e2; color: #991b1b; }
+.token-status-expired { background: #f1f5f9; color: #475569; }
+@media (max-width: 640px) {
+  .token-table th:nth-child(3), .token-table td:nth-child(3),
+  .token-table th:nth-child(4), .token-table td:nth-child(4) { display: none; }
+}

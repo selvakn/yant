@@ -69,6 +69,7 @@ func hasRequiredTemplates(dir string) bool {
 		filepath.Join("admin", "user-delete-confirm.html"),
 		filepath.Join("admin", "note-delete-confirm.html"),
 		filepath.Join("admin", "partials", "user-actions.html"),
+		filepath.Join("settings", "tokens.html"),
 		"login.html",
 	}
 	for _, f := range required {

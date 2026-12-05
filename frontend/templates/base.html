@@ -24,6 +24,7 @@
     {{if .OverdueTodos}}<a href="/todos" class="nav-overdue-badge" title="{{.OverdueTodos}} todo{{if gt .OverdueTodos 1}}s{{end}} due">{{.OverdueTodos}}</a>{{end}}
     {{if .IsAdmin}}<a href="/admin" class="nav-admin">Admin</a>{{end}}
     <span class="nav-user">{{.Username}}</span>
+    <a href="/settings/tokens" class="nav-tokens" title="API tokens">API tokens</a>
     <form method="POST" action="/logout" class="nav-logout">
       <button type="submit">Sign out</button>
     </form>

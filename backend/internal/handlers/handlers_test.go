@@ -181,6 +181,7 @@ func newTestApp(t *testing.T) *testApp {
 		r.Get("/archive/search", h.ArchiveSearchGET)
 		r.Get("/archive/tags", h.ArchiveTagsGET)
 
+		h.RegisterTokenRoutes(r)
 		h.RegisterAdminRoutes(r)
 
 		// Test-only error trigger routes

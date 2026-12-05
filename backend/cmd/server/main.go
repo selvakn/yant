@@ -240,6 +240,7 @@ func main() {
 		r.Get("/archive/search", h.ArchiveSearchGET)
 		r.Get("/archive/tags", h.ArchiveTagsGET)
 
+		h.RegisterTokenRoutes(r)
 		h.RegisterAdminRoutes(r)
 	})
 

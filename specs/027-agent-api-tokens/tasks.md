@@ -38,12 +38,12 @@
 **Goal**: Signed-in user manages tokens at `/settings/tokens`; secret shown once.
 **Independent Test**: create → appears in list with prefix only → `/api/v1/me` 200 → revoke → `/api/v1/me` 401.
 
-- [ ] T011 [P] [US1] Write handler tests in backend/internal/handlers/tokens_test.go: GET lists tokens without secrets; POST valid creates and response body contains secret exactly once; reload does not contain secret; POST empty name → 400 with form error; POST past `expires_on` → 400; 21st token → error message; revoke own → token unusable; revoke other user's token id → 404; audit log rows `token.create`/`token.revoke` written
-- [ ] T012 [US1] Implement `TokensPageGET`, `TokensCreatePOST`, `TokenRevokePOST` in backend/internal/handlers/tokens.go (audit via `models.WriteAuditLog(db, username, action, "api_token", id, name)`; revoke responds `HX-Redirect` for htmx or 303 otherwise)
-- [ ] T013 [US1] Create template frontend/templates/settings/tokens.html (extends base.html; form name + optional date; one-time secret box with copy button; table name/prefix/created/last used/expires/status/revoke; short curl usage hint with `/api/v1/me`)
-- [ ] T014 [US1] Register `/settings/tokens` routes inside the session-protected group in backend/cmd/server/main.go and add "API tokens" nav link in frontend/templates/base.html
-- [ ] T015 [US1] Add minimal styles for token page (secret box, status badges) to frontend/static/css/app.css matching existing patterns
-- [ ] T016 [US1] Commit: "feat(027): token management page"
+- [X] T011 [P] [US1] Write handler tests in backend/internal/handlers/tokens_test.go: GET lists tokens without secrets; POST valid creates and response body contains secret exactly once; reload does not contain secret; POST empty name → 400 with form error; POST past `expires_on` → 400; 21st token → error message; revoke own → token unusable; revoke other user's token id → 404; audit log rows `token.create`/`token.revoke` written
+- [X] T012 [US1] Implement `TokensPageGET`, `TokensCreatePOST`, `TokenRevokePOST` in backend/internal/handlers/tokens.go (audit via `models.WriteAuditLog(db, username, action, "api_token", id, name)`; revoke responds `HX-Redirect` for htmx or 303 otherwise)
+- [X] T013 [US1] Create template frontend/templates/settings/tokens.html (extends base.html; form name + optional date; one-time secret box with copy button; table name/prefix/created/last used/expires/status/revoke; short curl usage hint with `/api/v1/me`)
+- [X] T014 [US1] Register `/settings/tokens` routes inside the session-protected group in backend/cmd/server/main.go and add "API tokens" nav link in frontend/templates/base.html
+- [X] T015 [US1] Add minimal styles for token page (secret box, status badges) to frontend/static/css/app.css matching existing patterns
+- [X] T016 [US1] Commit: "feat(027): token management page"
 
 ---
 
