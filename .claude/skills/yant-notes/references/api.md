@@ -18,7 +18,7 @@ The canonical contract is `specs/027-agent-api-tokens/contracts/api-v1.md` in th
 | `POST /notes/{slug}/drawings` | `{"display_name", "tool_type":"excalidraw"}` | 201 `Drawing`; the note body is not changed |
 | `GET /notes/{slug}/drawings/{id}` | | the scene JSON verbatim (404 until uploaded) |
 | `PUT /notes/{slug}/drawings/{id}` | Excalidraw scene JSON (≤10 MB) | `Drawing` |
-| `PUT /notes/{slug}/drawings/{id}/svg` | SVG (`image/svg+xml`, ≤5 MB, no scripts) | 204 |
+| `PUT /notes/{slug}/drawings/{id}/svg` | SVG (`image/svg+xml`, ≤5 MB; drawing elements only, no links/scripts, `href` only to `#id` or raster data URLs) | 204 |
 
 - **NoteSummary**: `slug, title, tags[], archived, created_at, updated_at, url`
 - **Note**: NoteSummary plus `body` (raw markdown) and `drawings[]`
@@ -29,7 +29,7 @@ Error codes:
 - 400: `bad_request`, `unsupported_tool_type`, `invalid_scene`, `invalid_svg`
 - 401: `unauthorized`
 - 404: `not_found` (also returned for other users' notes)
-- 409: `note_archived`
+- 409: `note_archived` (any write to an archived note, including drawings)
 - 413: `note_too_large` (body over 5 MB) or `payload_too_large`
 - 422: `note_limit_reached`, `drawing_name_invalid`
 

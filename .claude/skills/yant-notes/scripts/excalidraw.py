@@ -443,7 +443,16 @@ def _text_svg(el, by_id):
             f'fill="{escape(el.get("strokeColor", "#1e1e1e"))}" text-anchor="{anchor}" {_common(el)}>{tspans}</text>')
 
 
-def render_svg(scene):
+# Raster image types yant accepts in SVG previews (SVG images are rejected server-side).
+RASTER_DATA_TYPES = {"data:image/png", "data:image/jpeg", "data:image/jpg", "data:image/gif", "data:image/webp"}
+
+
+def render_svg(scene, warn=None):
+    """Render a scene to SVG. Problems (e.g. unrenderable images) are passed to
+    warn(msg), which defaults to printing on stderr."""
+    warn = warn or (lambda m: print(f"excalidraw.py: warning: {m}", file=sys.stderr))
+    warnings = []
+    files = scene.get("files") or {}
     els = [e for e in scene.get("elements", []) if not e.get("isDeleted")]
     bg = (scene.get("appState") or {}).get("viewBackgroundColor", "#ffffff")
     if not els:
@@ -494,11 +503,21 @@ def render_svg(scene):
                 out.append(f'<text x="{x:.2f}" y="{y - 6:.2f}" font-family="Helvetica, Arial, sans-serif" '
                            f'font-size="14" fill="#888">{escape(el["name"])}</text>')
         elif t == "image":
-            out.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{ew:.2f}" height="{eh:.2f}" fill="#f1f3f5" '
-                       f'stroke="#ced4da" {common}/>')
+            f = files.get(el.get("fileId")) or {}
+            url = str(f.get("dataURL", ""))
+            if url.split(";", 1)[0].lower() in RASTER_DATA_TYPES:
+                out.append(f'<image x="{x:.2f}" y="{y:.2f}" width="{ew:.2f}" height="{eh:.2f}" '
+                           f'href="{escape(url)}" preserveAspectRatio="none" {common}/>')
+            else:
+                why = "missing from scene files" if not url else f"unsupported type {url.split(';', 1)[0][5:]}"
+                warnings.append(f"image {el.get('id')}: {why}; drawn as a placeholder in the preview")
+                out.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{ew:.2f}" height="{eh:.2f}" fill="#f1f3f5" '
+                           f'stroke="#ced4da" {common}/>')
     for el in texts:
         out.append(_text_svg(el, by_id))
     out.append("</svg>\n")
+    for m in warnings:
+        warn(m)
     return "\n".join(out)
 
 

@@ -78,14 +78,26 @@ def read_body(args, required=True):
         return args.body
     if getattr(args, "body_file", None):
         if args.body_file == "-":
-            return sys.stdin.read()
-        with open(args.body_file, encoding="utf-8") as f:
+            return read_stdin()
+        # newline="" keeps CRLF/CR line endings exactly as they are in the file.
+        with open(args.body_file, encoding="utf-8", newline="") as f:
             return f.read()
     if required:
         if sys.stdin.isatty():
             die("provide --body, --body-file, or pipe markdown on stdin")
-        return sys.stdin.read()
+        return read_stdin()
     return None
+
+
+def read_stdin():
+    # Read bytes so text-mode newline translation can't rewrite CRLF.
+    return sys.stdin.buffer.read().decode("utf-8")
+
+
+def write_stdout(text):
+    sys.stdout.flush()
+    sys.stdout.buffer.write(text.encode("utf-8"))
+    sys.stdout.buffer.flush()
 
 
 def out_json(v):
@@ -226,11 +238,11 @@ def main():
         if args.json:
             out_json(note)
         elif args.out:
-            with open(args.out, "w", encoding="utf-8") as f:
+            with open(args.out, "w", encoding="utf-8", newline="") as f:
                 f.write(note["body"])
             out_json(summary(note) | {"saved_to": args.out})
         else:
-            sys.stdout.write(note["body"])
+            write_stdout(note["body"])
     elif args.cmd == "create":
         note = c.request("POST", "/notes", {"title": args.title, "body": read_body(args)})
         out_json(summary(note))
