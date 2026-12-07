@@ -6,13 +6,13 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"regexp"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/selvakn/yant/internal/auth"
 	"github.com/selvakn/yant/internal/models"
 	"github.com/selvakn/yant/internal/storage"
+	"github.com/selvakn/yant/internal/svgsafe"
 	"github.com/selvakn/yant/internal/versioning"
 )
 
@@ -53,6 +53,16 @@ func (h *Handler) apiDrawingFromRequest(w http.ResponseWriter, r *http.Request) 
 	return n, d, true
 }
 
+// rejectArchived writes 409 note_archived for writes to an archived note.
+// Reads stay available.
+func rejectArchived(w http.ResponseWriter, n *models.Note) bool {
+	if n.Archived {
+		writeAPIError(w, http.StatusConflict, "note_archived", "note is archived; restore it before editing")
+		return true
+	}
+	return false
+}
+
 // readLimited reads up to max bytes; it writes 413 and returns false if the body is larger.
 func readLimited(w http.ResponseWriter, r *http.Request, max int64) ([]byte, bool) {
 	data, err := io.ReadAll(io.LimitReader(r.Body, max+1))
@@ -71,7 +81,7 @@ func readLimited(w http.ResponseWriter, r *http.Request, max int64) ([]byte, boo
 // caller inserts the returned marker into the note body.
 func (h *Handler) APIDrawingCreatePOST(w http.ResponseWriter, r *http.Request) {
 	n, ok := h.apiNoteFromRequest(w, r)
-	if !ok {
+	if !ok || rejectArchived(w, n) {
 		return
 	}
 	var in struct {
@@ -128,7 +138,7 @@ func validScene(data []byte) bool {
 // APIDrawingPUT replaces a drawing's scene and records a version commit.
 func (h *Handler) APIDrawingPUT(w http.ResponseWriter, r *http.Request) {
 	n, d, ok := h.apiDrawingFromRequest(w, r)
-	if !ok {
+	if !ok || rejectArchived(w, n) {
 		return
 	}
 	if d.ToolType != string(storage.DrawingExcalidraw) {
@@ -164,37 +174,18 @@ func (h *Handler) APIDrawingPUT(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, drawingJSON(*updated))
 }
 
-// svgScriptRe matches scripting constructs that have no place in a drawing
-// preview (the SVG is served from the app's origin).
-var svgScriptRe = regexp.MustCompile(`(?i)<script|<foreignobject|javascript:|<[^>]*\son[a-z]+\s*=`)
-
-// validSVG performs a basic sanity check that the body is an SVG document
-// without scripting content.
-func validSVG(data []byte) bool {
-	if svgScriptRe.Match(data) {
-		return false
-	}
-	s := bytes.TrimSpace(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")))
-	if bytes.HasPrefix(s, []byte("<?xml")) {
-		if i := bytes.Index(s, []byte("?>")); i >= 0 {
-			s = bytes.TrimSpace(s[i+2:])
-		}
-	}
-	return bytes.HasPrefix(s, []byte("<svg")) && bytes.Contains(s, []byte("</svg>"))
-}
-
 // APIDrawingSVGPUT stores the drawing's SVG preview used for inline rendering.
 func (h *Handler) APIDrawingSVGPUT(w http.ResponseWriter, r *http.Request) {
 	n, d, ok := h.apiDrawingFromRequest(w, r)
-	if !ok {
+	if !ok || rejectArchived(w, n) {
 		return
 	}
 	data, ok := readLimited(w, r, maxSVGBytes)
 	if !ok {
 		return
 	}
-	if !validSVG(data) {
-		writeAPIError(w, http.StatusBadRequest, "invalid_svg", "body must be an SVG document")
+	if err := svgsafe.Check(data); err != nil {
+		writeAPIError(w, http.StatusBadRequest, "invalid_svg", err.Error())
 		return
 	}
 	if err := storage.WriteDrawingSVG(h.notesDir, n.UserID, n.Slug, d.DrawingID, data); err != nil {

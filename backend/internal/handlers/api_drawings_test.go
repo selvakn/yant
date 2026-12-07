@@ -3,6 +3,8 @@ package handlers_test
 import (
 	"strings"
 	"testing"
+
+	"github.com/selvakn/yant/internal/models"
 )
 
 const testScene = `{"type":"excalidraw","version":2,"source":"yant-agent","elements":[{"id":"r1","type":"rectangle","x":10,"y":10,"width":100,"height":50}],"appState":{"viewBackgroundColor":"#ffffff"},"files":{}}`
@@ -181,6 +183,50 @@ func TestAPIDrawings_OtherUsersNote404(t *testing.T) {
 		}
 		if status, _ := app.api(t, bobTok, c.method, c.path, body); status != 404 {
 			t.Errorf("%s %s: %d", c.method, c.path, status)
+		}
+	}
+}
+
+func TestAPIDrawings_ArchivedNoteIsReadOnly(t *testing.T) {
+	app := newTestApp(t)
+	tok := app.apiToken(t, "alice")
+	n := app.apiCreateNote(t, tok, "Old", "")
+	d := app.apiCreateDrawing(t, tok, n.Slug, "D")
+	base := "/api/v1/notes/" + n.Slug + "/drawings"
+	if status, _ := app.api(t, tok, "PUT", base+"/"+d.DrawingID, testScene); status != 200 {
+		t.Fatalf("seed scene: %d", status)
+	}
+	u, _ := models.GetUserByUsername(app.db, "alice")
+	models.ArchiveNote(app.db, u.ID, n.Slug)
+
+	writes := []struct{ method, path, body, ct string }{
+		{"POST", base, `{"display_name":"new"}`, "application/json"},
+		{"PUT", base + "/" + d.DrawingID, testScene, "application/json"},
+		{"PUT", base + "/" + d.DrawingID + "/svg", testSVG, "image/svg+xml"},
+	}
+	for _, w := range writes {
+		status, b := app.api(t, tok, w.method, w.path, w.body, w.ct)
+		if status != 409 || errCode(t, b) != "note_archived" {
+			t.Errorf("%s %s: %d %s", w.method, w.path, status, b)
+		}
+	}
+	if status, b := app.api(t, tok, "GET", base+"/"+d.DrawingID, nil); status != 200 || string(b) != testScene {
+		t.Errorf("read on archived note: %d", status)
+	}
+}
+
+func TestAPIDrawings_SVGEncodedScriptURLRejected(t *testing.T) {
+	app := newTestApp(t)
+	tok := app.apiToken(t, "alice")
+	n := app.apiCreateNote(t, tok, "N", "")
+	d := app.apiCreateDrawing(t, tok, n.Slug, "D")
+	path := "/api/v1/notes/" + n.Slug + "/drawings/" + d.DrawingID + "/svg"
+	for _, svg := range []string{
+		`<svg xmlns="http://www.w3.org/2000/svg"><a href="java&#115;cript:alert(document.domain)"><text>x</text></a></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg"><image href="java&#x73;cript:alert(1)"/></svg>`,
+	} {
+		if status, b := app.api(t, tok, "PUT", path, svg, "image/svg+xml"); status != 400 || errCode(t, b) != "invalid_svg" {
+			t.Errorf("accepted %q: %d %s", svg, status, b)
 		}
 	}
 }

@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -414,5 +416,62 @@ func TestAPITags(t *testing.T) {
 	}
 	if got["work"] != 2 || got["idea"] != 1 || len(got) != 2 {
 		t.Errorf("tags: %v", got)
+	}
+}
+
+// ── Review fixes ─────────────────────────────────────────────────────────────
+
+func TestAPINotes_TitleOnlyUpdateKeepsBodyWhenUnreadable(t *testing.T) {
+	app := newTestApp(t)
+	tok := app.apiToken(t, "alice")
+	n := app.apiCreateNote(t, tok, "Keep me", "precious content #tag")
+	u, _ := models.GetUserByUsername(app.db, "alice")
+	path := filepath.Join(app.notesDir, fmt.Sprintf("%d", u.ID), n.Slug+".md")
+
+	if err := os.Chmod(path, 0o200); err != nil { // write-only: reads fail, writes would succeed
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(path, 0o644) })
+	if _, err := os.ReadFile(path); err == nil {
+		t.Skip("running with privileges that bypass file permissions")
+	}
+
+	status, b := app.api(t, tok, "PUT", "/api/v1/notes/"+n.Slug, map[string]string{"title": "Renamed"})
+	if status != 500 || errCode(t, b) != "internal" {
+		t.Fatalf("expected 500, got %d %s", status, b)
+	}
+	os.Chmod(path, 0o644)
+	data, _ := os.ReadFile(path)
+	if string(data) != "precious content #tag" {
+		t.Errorf("body was modified: %q", data)
+	}
+	got, _ := models.GetNote(app.db, u.ID, n.Slug)
+	if got.Title != "Keep me" || len(got.Tags) != 1 {
+		t.Errorf("metadata changed: %+v", got)
+	}
+}
+
+func TestAPINotes_EscapedJSONWithinNoteLimit(t *testing.T) {
+	app := newTestApp(t)
+	tok := app.apiToken(t, "alice")
+	// 2 MB of '<' escaped as < is 12 MB of JSON, but only 2 MB of markdown.
+	body := strings.Repeat("<", 2<<20)
+	payload := `{"title":"escaped","body":"` + strings.Repeat(`<`, 2<<20) + `"}`
+	status, b := app.api(t, tok, "POST", "/api/v1/notes", payload)
+	if status != 201 {
+		t.Fatalf("escaped body rejected: %d %.200s", status, b)
+	}
+	if decode[apiNoteResp](t, b).Body != body {
+		t.Error("body mismatch")
+	}
+}
+
+func TestAPINotes_OversizedJSONIs413(t *testing.T) {
+	app := newTestApp(t)
+	tok := app.apiToken(t, "alice")
+	payload := `{"title":"big","body":"` + strings.Repeat("a", 31<<20) + `"}`
+	status, b := app.api(t, tok, "POST", "/api/v1/notes", payload)
+	if status != 413 || errCode(t, b) != "payload_too_large" {
+		t.Errorf("expected 413 payload_too_large, got %d %.200s", status, b)
 	}
 }

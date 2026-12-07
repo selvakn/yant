@@ -14,8 +14,8 @@ All JSON bodies are UTF-8. Timestamps are RFC3339 UTC.
 | 400 | `bad_request`, `unsupported_tool_type`, `invalid_scene`, `invalid_svg` |
 | 401 | `unauthorized` (missing/unknown/revoked/expired token, disabled user) |
 | 404 | `not_found` (also for other users' notes) |
-| 409 | `note_archived` (write to archived note) |
-| 413 | `note_too_large` (>5 MB body), `payload_too_large` (scene >10 MB, svg >5 MB) |
+| 409 | `note_archived` (any write — note update, drawing create, scene or SVG upload — to an archived note; reads still work) |
+| 413 | `note_too_large` (>5 MB markdown body), `payload_too_large` (JSON request >30 MB, scene >10 MB, svg >5 MB) |
 | 422 | `note_limit_reached`, `drawing_name_invalid` |
 | 500 | `internal` |
 
@@ -72,7 +72,8 @@ Body: Excalidraw scene JSON — `{"type":"excalidraw","version":2,"source":"..."
 
 ### `PUT /api/v1/notes/{slug}/drawings/{drawingID}/svg`
 Body: SVG document (`Content-Type: image/svg+xml`).
-→ 204. Errors: 400 `invalid_svg`, 413.
+→ 204. Errors: 400 `invalid_svg`, 409, 413.
+The SVG is parsed (entities decoded) and must pass an allowlist: a single `<svg>` root; drawing elements only (no `script`, `foreignObject`, `a`, `animate`/`set`, HTML); no `on*` attributes; `href` only to `#fragments` or raster `data:image/(png|jpeg|gif|webp)` URLs; CSS without `@import` or non-data `url()`; no DOCTYPE.
 
 ## Session-auth routes (token management UI, HTML)
 

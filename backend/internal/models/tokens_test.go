@@ -3,6 +3,7 @@ package models_test
 import (
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -211,5 +212,42 @@ func TestDeleteUserCascade_RemovesTokens(t *testing.T) {
 	}
 	if _, _, err := models.AuthenticateAPIToken(db, secret); !errors.Is(err, models.ErrTokenInvalid) {
 		t.Errorf("deleted user token: %v", err)
+	}
+}
+
+func TestCreateAPIToken_ConcurrentRequestsRespectLimit(t *testing.T) {
+	db := openTestDB(t)
+	u := newUser(t, db, "alice")
+	for i := 0; i < models.MaxActiveTokensPerUser-1; i++ {
+		if _, _, err := models.CreateAPIToken(db, u.ID, "t", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var wg sync.WaitGroup
+	errs := make(chan error, 10)
+	for i := 0; i < 10; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _, err := models.CreateAPIToken(db, u.ID, "race", nil)
+			errs <- err
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	ok := 0
+	for err := range errs {
+		if err == nil {
+			ok++
+		} else if !errors.Is(err, models.ErrTokenLimitReached) {
+			t.Errorf("unexpected error: %v", err)
+		}
+	}
+	if ok != 1 {
+		t.Errorf("expected exactly 1 concurrent create to succeed, got %d", ok)
+	}
+	toks, _ := models.ListAPITokens(db, u.ID)
+	if len(toks) != models.MaxActiveTokensPerUser {
+		t.Errorf("tokens: %d", len(toks))
 	}
 }

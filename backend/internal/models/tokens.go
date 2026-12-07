@@ -84,17 +84,6 @@ func CreateAPIToken(db *DB, userID int64, name string, expiresAt *time.Time) (*A
 		return nil, "", errors.New("expiry must be in the future")
 	}
 
-	var active int
-	err := db.QueryRow(`SELECT COUNT(*) FROM api_tokens
-		WHERE user_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)`,
-		userID, now.Format(time.RFC3339)).Scan(&active)
-	if err != nil {
-		return nil, "", err
-	}
-	if active >= MaxActiveTokensPerUser {
-		return nil, "", ErrTokenLimitReached
-	}
-
 	secret, err := newTokenSecret()
 	if err != nil {
 		return nil, "", err
@@ -105,9 +94,32 @@ func CreateAPIToken(db *DB, userID int64, name string, expiresAt *time.Time) (*A
 	if expiresAt != nil {
 		exp = expiresAt.UTC().Format(time.RFC3339)
 	}
-	res, err := db.Exec(`INSERT INTO api_tokens(user_id, name, prefix, token_hash, created_at, expires_at)
+
+	// Count and insert in one transaction so concurrent requests can't both
+	// pass the cap (the pool has a single connection, held for the tx).
+	tx, err := db.Begin()
+	if err != nil {
+		return nil, "", err
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	var active int
+	err = tx.QueryRow(`SELECT COUNT(*) FROM api_tokens
+		WHERE user_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)`,
+		userID, now.Format(time.RFC3339)).Scan(&active)
+	if err != nil {
+		return nil, "", err
+	}
+	if active >= MaxActiveTokensPerUser {
+		return nil, "", ErrTokenLimitReached
+	}
+
+	res, err := tx.Exec(`INSERT INTO api_tokens(user_id, name, prefix, token_hash, created_at, expires_at)
 		VALUES(?, ?, ?, ?, ?, ?)`, userID, name, prefix, hashToken(secret), now.Format(time.RFC3339), exp)
 	if err != nil {
+		return nil, "", err
+	}
+	if err := tx.Commit(); err != nil {
 		return nil, "", err
 	}
 	id, _ := res.LastInsertId()

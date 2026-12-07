@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"io"
 	"io/fs"
 	"net/http"
 	"regexp"
@@ -58,8 +57,10 @@ func writeAPIError(w http.ResponseWriter, status int, code, msg string) {
 	writeJSON(w, status, map[string]any{"error": map[string]string{"code": code, "message": msg}})
 }
 
-// maxAPIJSONBody bounds note request bodies: the 5 MB markdown limit plus JSON overhead.
-const maxAPIJSONBody = maxNoteSizeBytes*2 + 64*1024
+// maxAPIJSONBody bounds note request bodies. JSON may escape every byte of
+// markdown as \uXXXX (6 bytes), so allow 6x the 5 MB note limit plus room for
+// the title and envelope; the decoded body is then checked against the note limit.
+const maxAPIJSONBody = maxNoteSizeBytes*6 + 64*1024
 
 type apiNoteSummary struct {
 	Slug      string    `json:"slug"`
@@ -134,8 +135,11 @@ func (h *Handler) writeFullNote(w http.ResponseWriter, status int, userID int64,
 // decodeJSONBody decodes a bounded JSON body. It writes the error response and
 // returns false on failure.
 func decodeJSONBody(w http.ResponseWriter, r *http.Request, v any) bool {
-	dec := json.NewDecoder(io.LimitReader(r.Body, maxAPIJSONBody))
-	if err := dec.Decode(v); err != nil {
+	data, ok := readLimited(w, r, maxAPIJSONBody)
+	if !ok {
+		return false
+	}
+	if err := json.Unmarshal(data, v); err != nil {
 		writeAPIError(w, http.StatusBadRequest, "bad_request", "request body must be valid JSON")
 		return false
 	}
@@ -250,7 +254,13 @@ func (h *Handler) APINoteUpdatePUT(w http.ResponseWriter, r *http.Request) {
 	if in.Body != nil {
 		body = *in.Body
 	} else {
-		body, _ = storage.ReadNote(h.notesDir, id.UserID, slug)
+		existing, err := storage.ReadNote(h.notesDir, id.UserID, slug)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			// Never write back an empty body because the current one couldn't be read.
+			writeAPIError(w, http.StatusInternalServerError, "internal", "failed to read current note body")
+			return
+		}
+		body = existing
 	}
 	if tooLarge(body) {
 		writeAPIError(w, http.StatusRequestEntityTooLarge, "note_too_large", "note content exceeds 5 MB")
