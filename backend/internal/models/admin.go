@@ -286,6 +286,9 @@ func GetUserImpactSummary(db *DB, userID int64) (*UserImpactSummary, error) {
 }
 
 func DeleteUserCascade(db *DB, userID int64) error {
+	if _, err := db.Exec(`DELETE FROM api_tokens WHERE user_id = ?`, userID); err != nil {
+		return err
+	}
 	if _, err := db.Exec(`DELETE FROM note_shares WHERE user_id = ?`, userID); err != nil {
 		return err
 	}

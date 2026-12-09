@@ -1,0 +1,23 @@
+{
+  "skill_name": "yant-notes",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Can you add a diagram to my payments architecture note showing how the checkout service talks to Stripe and the orders DB? Include the webhook coming back from Stripe. Put it under the Components section.",
+      "expected_output": "Existing 'Payments architecture' note edited (no new note); Excalidraw drawing with checkout/Stripe/orders DB and a webhook edge, scene + SVG uploaded; marker placed between Components and Open questions; all original content preserved.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "jot down today's standup in my notes: Priya finished the auth migration, Sam is blocked on CI runners (waiting on infra), and I need to send the Q1 planning deck to Dana by Friday Dec 11. tag it the way I usually tag standups",
+      "expected_output": "One new note following the user's standup naming, tagged #standup #meeting (reused), with a todo '- [ ] ... @due(2026-12-11)' and all three updates.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "in my kubernetes notes, mark the ingress controller upgrade as done and add a short section about the new node pool we added: 3x m7g.large, arm64, for the batch jobs",
+      "expected_output": "'K8s cluster' note edited in place: ingress todo checked, other todos/drawing marker/tags preserved byte-for-byte, new node pool section mentioning 3x m7g.large arm64 batch jobs.",
+      "files": []
+    }
+  ]
+}

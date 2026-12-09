@@ -26,6 +26,24 @@ A self-hosted note-taking application built with Go and plain Markdown files. No
 - Mobile-responsive UI
 - Keyboard navigation in search results (arrow keys, enter, escape)
 - Database can be rebuilt from the Markdown files at any time (`--rebuild-db`)
+- Personal API tokens and a JSON API (`/api/v1`) so agents and scripts can read, write, and search notes and attach Excalidraw drawings (see [Agent API](#agent-api))
+
+## Agent API
+
+Create a personal access token under **API tokens** in the nav (`/settings/tokens`). The token is shown once; it has full access to your own notes.
+
+```bash
+export YANT_URL=http://localhost:8080 YANT_TOKEN=yant_...
+curl -H "Authorization: Bearer $YANT_TOKEN" $YANT_URL/api/v1/notes
+```
+
+The API accepts bearer tokens only (never the session cookie). It supports these operations:
+
+- List, read, create, and update notes.
+- Search notes and list tags.
+- Create Excalidraw drawings and upload their scene and SVG preview.
+
+All writes go through the same limits and Git version history as the web editor. See [`specs/027-agent-api-tokens/contracts/api-v1.md`](specs/027-agent-api-tokens/contracts/api-v1.md) for the full contract. The `yant-notes` Claude skill in `.claude/skills/yant-notes/` uses this API.
 
 ## Requirements
 

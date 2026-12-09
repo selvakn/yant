@@ -105,6 +105,9 @@ func newTestApp(t *testing.T) *testApp {
 	r.Get("/blog/{slug}/drawings/{drawingID}/svg", h.BlogDrawingSVGGET)
 	r.Get("/blog/{slug}", h.BlogPostGET)
 
+	// Agent API (bearer tokens only, no session)
+	h.RegisterAPIRoutes(r)
+
 	r.Group(func(r chi.Router) {
 		r.Use(auth.RequireLogin)
 		r.Use(auth.RequireActive(func(userID int64) bool {
@@ -178,6 +181,7 @@ func newTestApp(t *testing.T) *testApp {
 		r.Get("/archive/search", h.ArchiveSearchGET)
 		r.Get("/archive/tags", h.ArchiveTagsGET)
 
+		h.RegisterTokenRoutes(r)
 		h.RegisterAdminRoutes(r)
 
 		// Test-only error trigger routes
