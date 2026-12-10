@@ -226,6 +226,7 @@ function TldrawIsland({ snapshotUrl, saveUrl, readOnly, initialTool, licenseKey,
         if (previewError) {
           console.warn('tldraw svg upload:', previewError)
           if (isMounted) {
+            clearTimeout(fadeTimerRef.current)
             _saveStatus = 'error'
             _saveMessage = previewError
             notifySaveStatus()

@@ -30,6 +30,11 @@ const server = http.createServer((req, res) => {
       } else {
         fs.mkdirSync(outDir, { recursive: true })
         for (const [name, svg] of Object.entries(results)) {
+          if (!/^[a-z0-9-]+$/.test(name) || typeof svg !== 'string') {
+            console.error(`  skipping unexpected result ${JSON.stringify(name)}`)
+            process.exitCode = 1
+            continue
+          }
           const small = svg.replace(/(data:(?:font|application)\/[a-z0-9.+-]+;base64,)[A-Za-z0-9+/=]{64,}/g, '$1d09GMgABAAAAAA==')
           fs.writeFileSync(path.join(outDir, name + '.svg'), small)
           console.log(`  ${name}.svg (${small.length} bytes)`)

@@ -179,6 +179,7 @@ function ExcalidrawIsland({ snapshotUrl, saveUrl, readOnly, container }: Excalid
       if (previewError) {
         console.warn('excalidraw svg upload:', previewError)
         if (isMountedRef.current) {
+          clearTimeout(fadeTimerRef.current)
           _saveStatus = 'error'
           _saveMessage = previewError
           notifySaveStatus()

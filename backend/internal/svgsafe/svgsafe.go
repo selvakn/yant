@@ -391,6 +391,10 @@ func Sanitize(data []byte) ([]byte, error) {
 
 	var w writer
 	var stack []frame
+	// <style> text is checked as a whole when the element closes: comments
+	// and CDATA split it into several tokens, and dropping the comments joins
+	// them, so checking each token alone would miss e.g. "@im<!---->port".
+	var css strings.Builder
 	roots := 0
 	for {
 		tok, err := dec.Token()
@@ -461,6 +465,13 @@ func Sanitize(data []byte) ([]byte, error) {
 		case xml.EndElement:
 			f := stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
+			if f.isStyle {
+				if err := checkCSS(css.String()); err != nil {
+					return nil, err
+				}
+				w.escape(css.String(), false)
+				css.Reset()
+			}
 			if f.name != "" && !f.void {
 				w.WriteString("</")
 				w.WriteString(f.name)
@@ -479,9 +490,8 @@ func Sanitize(data []byte) ([]byte, error) {
 				return nil, fail("<%s> may not contain text", top.name)
 			}
 			if top.isStyle {
-				if err := checkCSS(string(t)); err != nil {
-					return nil, err
-				}
+				css.Write(t)
+				continue
 			}
 			w.escape(string(t), false)
 
