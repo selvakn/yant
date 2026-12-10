@@ -624,7 +624,8 @@ html.sidebar-pre-collapsed .sidebar-panel {
   background: rgba(255,255,255,0.9);
 }
 .excalidraw-save-indicator.saved { color: #16a34a; }
-.excalidraw-save-indicator.error { color: #dc2626; }
+.excalidraw-save-indicator.error { color: #dc2626; max-width: min(32rem, 70%); }
+.tldraw-save-indicator.error { color: #dc2626; max-width: 32rem; }
 .excalidraw-canvas-container { position: relative; }
 .btn-sm {
   padding: 0.25rem 0.6rem;

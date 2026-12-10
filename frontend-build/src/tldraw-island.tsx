@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState, useCallback, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
+import { uploadPreview } from './preview-upload'
 import {
   Tldraw,
   DefaultActionsMenu,
@@ -76,6 +77,8 @@ let _isFullscreen = false
 let _toggleFullscreen: (() => void) | null = null
 let _saveStatus: 'idle' | 'saving' | 'saved' | 'error' = 'idle'
 let _saveStatusListeners: Array<() => void> = []
+// Detail shown with the 'error' status (e.g. why a preview was rejected).
+let _saveMessage = ''
 
 function notifySaveStatus() {
   _saveStatusListeners.forEach((fn) => fn())
@@ -111,9 +114,13 @@ function CustomActionsMenu() {
 
 function SaveStatusIndicator() {
   const [status, setStatus] = useState(_saveStatus)
+  const [message, setMessage] = useState(_saveMessage)
 
   useEffect(() => {
-    const listener = () => setStatus(_saveStatus)
+    const listener = () => {
+      setStatus(_saveStatus)
+      setMessage(_saveMessage)
+    }
     _saveStatusListeners.push(listener)
     return () => {
       _saveStatusListeners = _saveStatusListeners.filter((l) => l !== listener)
@@ -125,14 +132,14 @@ function SaveStatusIndicator() {
   const text =
     status === 'saving' ? 'Saving\u2026' :
     status === 'saved' ? 'Saved' :
-    status === 'error' ? 'Save failed' : ''
+    status === 'error' ? (message || 'Save failed') : ''
 
   const className =
     status === 'saved' ? 'tldraw-save-indicator saved' :
     status === 'error' ? 'tldraw-save-indicator error' :
     'tldraw-save-indicator'
 
-  return <div className={className}>{text}</div>
+  return <div className={className} role="status" title={text}>{text}</div>
 }
 
 function TldrawIsland({ snapshotUrl, saveUrl, readOnly, initialTool, licenseKey, container, onSvgReady }: TldrawIslandProps) {
@@ -179,6 +186,7 @@ function TldrawIsland({ snapshotUrl, saveUrl, readOnly, initialTool, licenseKey,
       hasPendingChanges = false
       if (isMounted) {
         _saveStatus = 'saving'
+        _saveMessage = ''
         notifySaveStatus()
       }
       try {
@@ -195,6 +203,7 @@ function TldrawIsland({ snapshotUrl, saveUrl, readOnly, initialTool, licenseKey,
           notifySaveStatus()
         }
 
+        let previewError: string | null = null
         const ed = editorRef.current
         if (ed) {
           const shapeIds = ed.getPageShapeIds(ed.getCurrentPage().id)
@@ -202,12 +211,7 @@ function TldrawIsland({ snapshotUrl, saveUrl, readOnly, initialTool, licenseKey,
             try {
               const result = await ed.getSvgString([...shapeIds], { background: true, padding: 16 })
               if (result) {
-                await fetch(saveUrl + '/svg', {
-                  method: 'PUT',
-                  credentials: 'same-origin',
-                  headers: { 'Content-Type': 'image/svg+xml' },
-                  body: result.svg,
-                }).catch(() => {})
+                previewError = await uploadPreview(saveUrl, result.svg)
               }
             } catch { /* SVG export failed; JSON is saved at least */ }
           }
@@ -219,6 +223,16 @@ function TldrawIsland({ snapshotUrl, saveUrl, readOnly, initialTool, licenseKey,
             detail: { drawingID: idMatch ? idMatch[1] : null },
           }))
         } catch { /* no-op */ }
+        if (previewError) {
+          console.warn('tldraw svg upload:', previewError)
+          if (isMounted) {
+            clearTimeout(fadeTimerRef.current)
+            _saveStatus = 'error'
+            _saveMessage = previewError
+            notifySaveStatus()
+          }
+          return
+        }
         if (isMounted) {
           clearTimeout(fadeTimerRef.current)
           fadeTimerRef.current = setTimeout(() => {

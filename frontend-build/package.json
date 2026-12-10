@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "BUNDLE=tldraw vite build && BUNDLE=excalidraw vite build && npm run copy-vendor",
     "copy-vendor": "node copy-vendor.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "svg-fixtures": "vite build --config svg-fixtures/vite.config.ts && node svg-fixtures/run.mjs"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "^0.18.1",

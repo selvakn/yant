@@ -69,7 +69,7 @@ func TestAPIDrawings_FullFlow(t *testing.T) {
 	// browser UI serves the preview and the scene
 	app.login(t, "alice")
 	svg := bodyStr(t, app.get(t, "/notes/"+n.Slug+"/drawings/"+d.DrawingID+"/svg"))
-	if svg != testSVG {
+	if svg != mustSanitize(t, testSVG) {
 		t.Errorf("UI svg mismatch: %q", svg)
 	}
 	if scene := bodyStr(t, app.get(t, "/notes/"+n.Slug+"/drawings/"+d.DrawingID)); !strings.Contains(scene, `"rectangle"`) {

@@ -18,7 +18,7 @@ The canonical contract is `specs/027-agent-api-tokens/contracts/api-v1.md` in th
 | `POST /notes/{slug}/drawings` | `{"display_name", "tool_type":"excalidraw"}` | 201 `Drawing`; the note body is not changed |
 | `GET /notes/{slug}/drawings/{id}` | | the scene JSON verbatim (404 until uploaded) |
 | `PUT /notes/{slug}/drawings/{id}` | Excalidraw scene JSON (≤10 MB) | `Drawing` |
-| `PUT /notes/{slug}/drawings/{id}/svg` | SVG (`image/svg+xml`, ≤5 MB; drawing elements only, no links/scripts, `href` only to `#id` or raster data URLs) | 204 |
+| `PUT /notes/{slug}/drawings/{id}/svg` | SVG (`image/svg+xml`, ≤5 MB; drawing elements only, no scripts or event handlers; `<a>` links to http(s)/mailto open in a new tab; other `href`s only to `#id` or image data URLs). The server stores a sanitized copy | 204 |
 
 - **NoteSummary**: `slug, title, tags[], archived, created_at, updated_at, url`
 - **Note**: NoteSummary plus `body` (raw markdown) and `drawings[]`

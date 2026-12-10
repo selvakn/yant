@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20.00 -90.00 424.00 390.00" width="424" height="390">
+<rect x="-20.00" y="-90.00" width="424.00" height="390.00" fill="#ffffff"/>
+<rect x="0.00" y="65.00" width="144.00" height="90.00" rx="13.50" fill="#a5d8ff" stroke="#1971c2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<ellipse cx="309.00" cy="42.50" rx="70.00" ry="42.50" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="309.00,135.00 384.00,177.50 309.00,220.00 234.00,177.50" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="149.77,87.85 239.86,62.19" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="229.28,71.36 239.86,62.19 226.04,59.98" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="149.77,132.15 253.32,161.64" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="1.5 6" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="239.50,163.86 253.32,161.64 242.74,152.47" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="163.59,129.93 149.77,132.15 160.35,141.32" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-family="Excalifont, Virgil, &#x27;Segoe Print&#x27;, &#x27;Comic Sans MS&#x27;, cursive" font-size="20" fill="#1971c2" text-anchor="middle" ><tspan x="72.00" y="104.00">API</tspan><tspan x="72.00" y="129.00">Gateway</tspan></text>
+<text font-family="Excalifont, Virgil, &#x27;Segoe Print&#x27;, &#x27;Comic Sans MS&#x27;, cursive" font-size="20" fill="#1e1e1e" text-anchor="middle" ><tspan x="309.00" y="49.00">DB</tspan></text>
+<text font-family="Excalifont, Virgil, &#x27;Segoe Print&#x27;, &#x27;Comic Sans MS&#x27;, cursive" font-size="20" fill="#1e1e1e" text-anchor="middle" ><tspan x="309.00" y="184.00">Cache</tspan></text>
+<rect x="176.41" y="63.02" width="36.80" height="24.00" fill="#ffffff"/><text font-family="Excalifont, Virgil, &#x27;Segoe Print&#x27;, &#x27;Comic Sans MS&#x27;, cursive" font-size="16" fill="#1e1e1e" text-anchor="middle" ><tspan x="194.81" y="80.22">SQL</tspan></text>
+<text font-family="Excalifont, Virgil, &#x27;Segoe Print&#x27;, &#x27;Comic Sans MS&#x27;, cursive" font-size="28" fill="#1e1e1e" text-anchor="start" ><tspan x="0.00" y="-43.40">Flow &amp; &lt;stuff&gt;</tspan></text>
+<text font-family="Excalifont, Virgil, &#x27;Segoe Print&#x27;, &#x27;Comic Sans MS&#x27;, cursive" font-size="16" fill="#495057" text-anchor="start" ><tspan x="0.00" y="275.20">Legend: dashed = async</tspan></text>
+</svg>

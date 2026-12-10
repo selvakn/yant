@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState, useCallback, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
+import { uploadPreview } from './preview-upload'
 import { Excalidraw, serializeAsJSON, restore, exportToSvg } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
 
@@ -38,6 +39,8 @@ interface ExcalidrawIslandProps {
 
 let _saveStatus: 'idle' | 'saving' | 'saved' | 'error' = 'idle'
 let _saveStatusListeners: Array<() => void> = []
+// Detail shown with the 'error' status (e.g. why a preview was rejected).
+let _saveMessage = ''
 
 function notifySaveStatus() {
   _saveStatusListeners.forEach((fn) => fn())
@@ -45,9 +48,13 @@ function notifySaveStatus() {
 
 function SaveStatusIndicator() {
   const [status, setStatus] = useState(_saveStatus)
+  const [message, setMessage] = useState(_saveMessage)
 
   useEffect(() => {
-    const listener = () => setStatus(_saveStatus)
+    const listener = () => {
+      setStatus(_saveStatus)
+      setMessage(_saveMessage)
+    }
     _saveStatusListeners.push(listener)
     return () => {
       _saveStatusListeners = _saveStatusListeners.filter((l) => l !== listener)
@@ -59,14 +66,14 @@ function SaveStatusIndicator() {
   const text =
     status === 'saving' ? 'Saving\u2026' :
     status === 'saved' ? 'Saved' :
-    status === 'error' ? 'Save failed' : ''
+    status === 'error' ? (message || 'Save failed') : ''
 
   const className =
     status === 'saved' ? 'excalidraw-save-indicator saved' :
     status === 'error' ? 'excalidraw-save-indicator error' :
     'excalidraw-save-indicator'
 
-  return <div className={className}>{text}</div>
+  return <div className={className} role="status" title={text}>{text}</div>
 }
 
 function ExcalidrawIsland({ snapshotUrl, saveUrl, readOnly, container }: ExcalidrawIslandProps) {
@@ -122,6 +129,7 @@ function ExcalidrawIsland({ snapshotUrl, saveUrl, readOnly, container }: Excalid
     pendingSceneRef.current = null
     if (isMountedRef.current) {
       _saveStatus = 'saving'
+      _saveMessage = ''
       notifySaveStatus()
     }
     try {
@@ -143,6 +151,7 @@ function ExcalidrawIsland({ snapshotUrl, saveUrl, readOnly, container }: Excalid
         _saveStatus = 'saved'
         notifySaveStatus()
       }
+      let previewError: string | null = null
       if (scene.elements.length > 0) {
         try {
           const svgEl = await exportToSvg({
@@ -156,12 +165,7 @@ function ExcalidrawIsland({ snapshotUrl, saveUrl, readOnly, container }: Excalid
             exportPadding: 16,
             skipInliningFonts: true,
           })
-          await fetch(url + '/svg', {
-            method: 'PUT',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'image/svg+xml' },
-            body: svgEl.outerHTML,
-          }).catch((e) => console.warn('excalidraw svg upload:', e))
+          previewError = await uploadPreview(url, svgEl.outerHTML)
         } catch (e) {
           console.warn('excalidraw exportToSvg:', e)
         }
@@ -172,6 +176,16 @@ function ExcalidrawIsland({ snapshotUrl, saveUrl, readOnly, container }: Excalid
           detail: { drawingID: idMatch ? idMatch[1] : null },
         }))
       } catch { /* no-op */ }
+      if (previewError) {
+        console.warn('excalidraw svg upload:', previewError)
+        if (isMountedRef.current) {
+          clearTimeout(fadeTimerRef.current)
+          _saveStatus = 'error'
+          _saveMessage = previewError
+          notifySaveStatus()
+        }
+        return
+      }
       if (isMountedRef.current) {
         clearTimeout(fadeTimerRef.current)
         fadeTimerRef.current = setTimeout(() => {

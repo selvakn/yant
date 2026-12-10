@@ -39,3 +39,6 @@ frontend/static/vendor/
 /notes
 /uploads
 /data
+
+# Local Go build cache (GOCACHE=./tmp)
+/tmp/

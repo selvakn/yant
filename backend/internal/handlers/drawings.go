@@ -416,9 +416,8 @@ func (h *Handler) DrawingSVGPUT(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	body, err := io.ReadAll(io.LimitReader(r.Body, 5<<20))
-	if err != nil {
-		http.Error(w, "read error", http.StatusBadRequest)
+	body, ok := readPreviewSVG(w, r)
+	if !ok {
 		return
 	}
 
@@ -454,9 +453,7 @@ func (h *Handler) DrawingSVGGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "image/svg+xml")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Write(data) //nolint:errcheck
+	writePreviewSVG(w, r, data)
 }
 
 // PublicDrawingSVGGET serves the SVG preview for a drawing on a public note.
@@ -481,9 +478,7 @@ func (h *Handler) PublicDrawingSVGGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "image/svg+xml")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Write(data) //nolint:errcheck
+	writePreviewSVG(w, r, data)
 }
 
 // SharedDrawingSVGGET serves the SVG preview for a drawing on a shared note.
@@ -510,9 +505,7 @@ func (h *Handler) SharedDrawingSVGGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "image/svg+xml")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Write(data) //nolint:errcheck
+	writePreviewSVG(w, r, data)
 }
 
 // writeDrawingResponse writes a type-wrapped drawing response.
