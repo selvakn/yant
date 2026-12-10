@@ -334,6 +334,9 @@ func TestBlogDrawingSVGGET_success(t *testing.T) {
 	if ct := resp.Header.Get("Content-Type"); !strings.Contains(ct, "image/svg+xml") {
 		t.Fatalf("expected image/svg+xml Content-Type, got %q", ct)
 	}
+	if !strings.Contains(resp.Header.Get("Content-Security-Policy"), "default-src 'none'") || resp.Header.Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("missing SVG security headers: %v", resp.Header)
+	}
 }
 
 func TestBlogIndexGET_pagination(t *testing.T) {

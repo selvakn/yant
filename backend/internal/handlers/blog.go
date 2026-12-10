@@ -257,9 +257,7 @@ func (h *Handler) BlogDrawingSVGGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "image/svg+xml")
-	w.Header().Set("Cache-Control", "no-cache")
-	_, _ = w.Write(svg)
+	writePreviewSVG(w, r, svg)
 }
 
 func authorGitHubURL(username string) string {

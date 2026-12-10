@@ -445,6 +445,12 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!card) return;
     var drawingID = card.getAttribute('data-drawing-id');
 
+    // Links inside a preview open the drawing for editing here instead of
+    // navigating; they are followed from the reader and published views.
+    if (card.classList.contains('previewable') && e.target.closest('.drawing-preview-body a')) {
+      e.preventDefault();
+    }
+
     if (e.target.closest('.drawing-preview-rename')) {
       e.stopPropagation();
       startRename(card);

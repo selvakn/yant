@@ -184,7 +184,8 @@ func (h *Handler) APIDrawingSVGPUT(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := svgsafe.Check(data); err != nil {
+	data, err := svgsafe.Sanitize(data)
+	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, "invalid_svg", err.Error())
 		return
 	}

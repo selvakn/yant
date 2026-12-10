@@ -12,6 +12,7 @@ import (
 
 	"github.com/selvakn/yant/internal/models"
 	"github.com/selvakn/yant/internal/storage"
+	"github.com/selvakn/yant/internal/svgsafe"
 )
 
 var (
@@ -76,6 +77,9 @@ func (h *Handler) NoteExportZIP(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			svg, rerr := storage.ReadDrawingSVG(h.notesDir, userID, slug, d.DrawingID)
+			if rerr == nil {
+				svg, rerr = svgsafe.Sanitize(svg)
+			}
 			if rerr == nil {
 				svgName := fmt.Sprintf("sketch-%d.svg", n)
 				if f, err := zw.Create(svgName); err == nil {

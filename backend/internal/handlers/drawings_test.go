@@ -735,7 +735,7 @@ func TestDrawingSVGPUT_and_GET(t *testing.T) {
 	}
 	var buf bytes.Buffer
 	buf.ReadFrom(respGet.Body) //nolint:errcheck
-	if buf.String() != svgData {
+	if buf.String() != mustSanitize(t, svgData) {
 		t.Errorf("SVG roundtrip mismatch: got %q", buf.String())
 	}
 }
@@ -1182,8 +1182,8 @@ func TestSharedDrawingSVGPUT_editor_saves(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadDrawingSVG: %v", err)
 	}
-	if !bytes.Equal(got, svg) {
-		t.Fatalf("svg mismatch: got %q want %q", got, svg)
+	if string(got) != mustSanitize(t, string(svg)) {
+		t.Fatalf("svg mismatch: got %q want %q", got, mustSanitize(t, string(svg)))
 	}
 }
 

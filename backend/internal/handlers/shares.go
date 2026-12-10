@@ -661,9 +661,8 @@ func (h *Handler) SharedDrawingSVGPUT(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	body, err := io.ReadAll(io.LimitReader(r.Body, 5<<20))
-	if err != nil {
-		http.Error(w, "read error", http.StatusBadRequest)
+	body, ok := readPreviewSVG(w, r)
+	if !ok {
 		return
 	}
 

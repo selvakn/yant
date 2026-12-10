@@ -192,13 +192,30 @@
                 licenseKey: tldrawLicenseKey || undefined,
                 onSvgReady: function(svgStr) {
                   console.log('[svg-rebuild] onSvgReady called, svg length:', svgStr && svgStr.length);
-                  el.innerHTML = svgStr;
+                  // Show the server's sanitized copy rather than the locally
+                  // generated SVG, which comes from editable drawing data.
                   fetch(svgPutUrl, {
                     method: 'PUT',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'image/svg+xml' },
                     body: svgStr
-                  }).catch(function() {});
+                  }).then(function(r) {
+                    if (r.ok) return fetch(svgPutUrl, { credentials: 'same-origin' });
+                    return r.json().catch(function() { return {}; }).then(function(e) {
+                      throw new Error(e && e.error ? e.error : 'HTTP ' + r.status);
+                    });
+                  }).then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.text();
+                  }).then(function(svgText) {
+                    el.innerHTML = svgText;
+                  }).catch(function(err) {
+                    console.warn('[svg-rebuild] preview rejected:', err && err.message);
+                    var msg = document.createElement('p');
+                    msg.className = 'drawing-missing-msg';
+                    msg.textContent = 'Preview unavailable — ' + (err && err.message ? err.message : 'upload failed');
+                    el.replaceChildren(msg);
+                  });
                   try { cleanup(); } catch(e) {}
                   if (hiddenEl.parentNode) hiddenEl.parentNode.removeChild(hiddenEl);
                 }
