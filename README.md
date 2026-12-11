@@ -1,6 +1,10 @@
 # YANT - Yet Another Note Taking
 
-A self-hosted note-taking application built with Go and plain Markdown files. Notes are stored as regular `.md` files on disk, so you can always access them outside the app. SQLite is used only as a derived index for search and metadata -- the Markdown files are the source of truth.
+Self-hosted Markdown notes, stored as plain `.md` files on disk. Every edit is versioned in Git. Semantic search runs on-device, with no external AI APIs. Notes can include Excalidraw or tldraw sketches, Mermaid diagrams, and inline todos, and can be shared with other users or published as public links. A token-based API lets AI agents and scripts read and write notes. Built with Go and SQLite, and shipped as a Docker image.
+
+**Live demo:** https://notes.r.selvakn.in/
+
+The Markdown files are the source of truth, so you can always read and edit your notes outside the app. SQLite is only a derived index for search and metadata, and it can be rebuilt from the files at any time.
 
 ## Features
 
